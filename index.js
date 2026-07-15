@@ -65,7 +65,24 @@ async function run() {
       res.send(result);
     });
 
-    
+    // ===== BOOKING ROUTES =====
+
+    // POST create booking
+    app.post('/bookings', async (req, res) => {
+      const booking = req.body;
+      booking.status = 'pending';
+      booking.createdAt = new Date();
+      const result = await bookingsCollection.insertOne(booking);
+      res.send(result);
+    });
+
+    // GET bookings by user email
+    app.get('/bookings/:email', async (req, res) => {
+      const email = req.params.email;
+      const result = await bookingsCollection.find({ tenantEmail: email }).toArray();
+      res.send(result);
+    });
+
   } finally {
     // await client.close();
   }
