@@ -3,8 +3,12 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
 import { MongoClient, ServerApiVersion, ObjectId } from 'mongodb';
+import Stripe from 'stripe';
 
 dotenv.config();
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -32,10 +36,20 @@ const verifyAdmin = (req, res, next) => {
 };
 
 const verifyOwner = (req, res, next) => {
-  if (req.user?.role !== 'owner' && req.user?.role !== 'admin')
+  if (req.user?.role !== 'Owner' && req.user?.role !== 'admin')
     return res.status(403).send({ message: 'Forbidden' });
   next();
 };
+
+// POST create payment intent
+app.post('/create-payment-intent', verifyToken, async (req, res) => {
+  const { amount } = req.body;
+  const paymentIntent = await stripe.paymentIntents.create({
+    amount: amount * 100, // cents
+    currency: 'usd',
+  });
+  res.send({ clientSecret: paymentIntent.client_secret });
+});
 
 // MongoDB
 const uri = process.env.MONGODB_URI;
